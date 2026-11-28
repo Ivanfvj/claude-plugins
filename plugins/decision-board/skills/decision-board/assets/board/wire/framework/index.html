@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statement board</title>
+<link rel="stylesheet" href="../wire.css">
+<style>
+  /* id, source tag and links stay visible with notes hidden */
+  .smeta { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font:12px/1.4 ui-monospace,Menlo,monospace; margin:2px 0 4px; }
+  .smeta .sid { font-weight:700; }
+  .smeta .src { margin-left:auto; border:1px solid #999; padding:0 6px; white-space:nowrap; color:inherit; text-decoration:none; }
+  .smeta a.src:hover { text-decoration:underline; } .smeta .src.dec { border-color:#111; font-weight:700; }
+  .why a.slink { color:inherit; }
+  .slinks { display:grid; gap:2px; font:12px/1.4 ui-monospace,Menlo,monospace; margin:4px 0; padding-left:8px; border-left:2px solid #ddd; }
+  .slinks details { display:grid; gap:2px; } .slinks summary { cursor:pointer; color:#555; }
+  .slinks a.lnk { color:inherit; } .slinks .lnote { color:#555; }
+  .sides { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+  .sides h4 { margin:4px 0; font:700 12px/1.3 ui-monospace,Menlo,monospace; text-transform:uppercase; letter-spacing:.04em; }
+  .opt p { margin:4px 0; } .rec { font-size:14px; line-height:1.5; }
+  .fnotes { font-size:13px; color:#555; margin:2px 0 8px; }
+  .hit { outline:3px solid #f0b400; outline-offset:4px; }
+</style>
+</head>
+<body data-page="framework">
+<main>
+<nav class="pages" id="pages"></nav>
+<div class="legend" id="legend"></div>
+<div class="tabs nomk" id="tabs"></div>
+<div id="board"></div>
+</main>
+<script>
+// Renders cards.json (statements), decide.json (rounds) and sources.json (citation links); wire.js loads after render.
+(function(){
+  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); };
+  var SRC = {}, IDX = {}, TABS = [], tab = null;
+  try { tab = localStorage.getItem("fw-tab"); } catch(e) {}
+  var DEFAULT_LEGEND = "<b>Statement board.</b> Every statement made so far, side by side. Nothing is removed, merged or reworded; you decide what stays. Each statement shows its id, a source tag that opens the exact passage, and links to related statements (click one to jump, even across tabs). ◀ ▶ switch versions of one card. Click any line to mark it ✓ or ✗, use 💬 to comment, and Agree/Disagree a whole card at its bottom. Press N to hide notes; ids, tags and links stay visible.";
+
+  function srcList(it){ return it.sources || (it.source ? [it.source] : []); }
+  function srcLinks(str){
+    var rs = SRC[str]; if (!rs) return esc(str);
+    return rs.map(function(r){ return (r.href ? '<a class="slink" href="' + esc(r.href) + '" target="_blank" rel="noopener">' + esc(r.label) + "</a>" : esc(r.label)) + (r.artifact ? ' <a class="slink" href="' + esc(r.artifact) + '" target="_blank" rel="noopener">original ↗</a>' : ""); }).join("; ");
+  }
+  function firstHref(it){ var l = srcList(it); for (var i = 0; i < l.length; i++) { var rs = SRC[l[i]] || []; for (var j = 0; j < rs.length; j++) if (rs[j].href) return rs[j].href; } return null; }
+  function why(it){ var l = srcList(it); if (!it.why && !l.length) return "";
+    return '<span class="why">' + (it.why ? "<span>" + esc(it.why) + "</span>" : "") + (l.length ? (it.why ? " · " : "") + "<span>Source:</span> " + l.map(srcLinks).join(" · ") : "") + "</span>"; }
+  function chips(it, showAud){ return '<span class="nomk">' + (it.status ? '<span class="chip ' + esc(it.status) + '">' + esc(it.status) + "</span> " : "") + (it.angle ? '<span class="chip">' + esc(it.angle) + "</span> " : "") + (showAud && it.audience ? '<span class="chip">' + esc(it.audience) + "</span>" : "") + "</span>"; }
+  function meta(it){
+    var h = firstHref(it), cls = "src" + (it.status === "decided" ? " dec" : "");
+    var tag = it.tag ? (h ? '<a class="' + cls + '" href="' + esc(h) + '" target="_blank" rel="noopener" title="Open the source"><span>' + esc(it.tag) + "</span> ↗</a>" : '<span class="' + cls + '">' + esc(it.tag) + "</span>") : "";
+    return '<div class="smeta nomk">' + (it.id ? '<span class="sid">' + esc(it.id) + "</span>" : "") + tag + "</div>";
+  }
+  function links(it, max){
+    max = max == null ? 3 : max;
+    var one = function(l){ return '<span><a class="lnk" href="#s-' + esc(l.to) + '" data-goto="' + esc(l.to) + '">' + esc(l.rel || "see-also") + " → " + esc(l.to) + "</a>" + (l.note ? ' <span class="lnote">' + esc(l.note) + "</span>" : "") + "</span>"; };
+    var ls = it.links || []; if (!ls.length) return "";
+    return '<div class="slinks nomk">' + ls.slice(0, max).map(one).join("") + (ls.length > max ? "<details><summary>" + (max ? "+" + (ls.length - max) + " more links" : ls.length + " links") + "</summary>" + ls.slice(max).map(one).join("") + "</details>" : "") + "</div>";
+  }
+  function sidAttr(it){ return it.id ? ' id="s-' + esc(it.id) + '"' : ""; }
+  function lines(t){ return String(t).split("\n").map(function(l){ return "<p>" + esc(l) + "</p>"; }).join(""); }
+  function itemHtml(it, cls, showAud, maxLinks){ return '<div class="' + cls + '"' + sidAttr(it) + ">" + chips(it, showAud) + meta(it) + lines(it.text) + links(it, maxLinks) + why(it) + "</div>"; }
+  function card(c, num, items, sid){
+    var head = '<span class="label">' + num + " · <span>" + esc(c.title) + "</span></span>" + (c.internal ? ' <span class="tag">INTERNAL</span>' : "") + (c.hint ? '<p class="hint nomk">' + esc(c.hint) + "</p>" : "");
+    if (!items.length) return '<section id="' + esc(sid) + '">' + head + '<p class="empty nomk">No items yet.</p></section>';
+    if (c.kind === "variants") {
+      return '<section id="' + esc(sid) + '" data-kind="variants">' + head +
+        '<div class="vbar nomk"><button type="button" data-step="-1" aria-label="Previous version">◀</button><span class="vpos"></span><button type="button" data-step="1" aria-label="Next version">▶</button></div>' +
+        items.map(function(it, i){ return itemHtml(it, "variant", false).replace(">", i ? " hidden>" : ">"); }).join("") + "</section>";
+    }
+    return '<section id="' + esc(sid) + '">' + head + items.map(function(it){ return itemHtml(it, "item", false); }).join("") + "</section>";
+  }
+  // A card with "tab" shows only there, all items; any other card shows in every tab, filtered by item audience (tab id or "all").
+  function inTab(c, it, t){ return c.tab ? c.tab === t : !it.audience || it.audience === "all" || it.audience === t; }
+  function renderTab(cards, t){
+    var n = 1, html = "";
+    cards.cards.forEach(function(c){
+      if (c.tab && c.tab !== t) return;
+      html += card(c, n++, c.items.filter(function(it){ return inTab(c, it, t); }), c.tab ? c.id : t + "-" + c.id);
+    });
+    return html || '<p class="empty">No cards in this tab yet.</p>';
+  }
+  // Tiny markdown for the decided result: ## headings, > notes, nested - and 1. lists, **bold**, [links](…) as text.
+  function md(src){
+    var out = [], stack = [], items = [];
+    var inl = function(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"); };
+    var close = function(depth){ while (stack.length > depth) out.push("</li></" + stack.pop() + ">"); };
+    var isPlain = function(x){ return x.trim() && !/^(#|>|\s*([-*]|\d+\.)\s)/.test(x) && !/^\s/.test(x); };
+    src.replace(/\r/g, "").split("\n").forEach(function(l){   // join wrapped continuation lines
+      var prev = items[items.length - 1];
+      if (items.length && /^\s+\S/.test(l) && !/^\s*([-*]|\d+\.)\s/.test(l)) items[items.length - 1] += " " + l.trim();
+      else if (items.length && /^>\s?/.test(l) && /^>/.test(prev)) items[items.length - 1] += " " + l.replace(/^>\s?/, "");
+      else if (items.length && isPlain(l) && isPlain(prev)) items[items.length - 1] += " " + l.trim();
+      else items.push(l);
+    });
+    items.forEach(function(l){
+      var m;
+      if (!l.trim()) { close(0); return; }
+      if ((m = l.match(/^(#{1,4})\s+(.*)/))) { close(0); var n = Math.min(m[1].length + 1, 5); out.push("<h" + n + ">" + inl(m[2]) + "</h" + n + ">"); return; }
+      if (/^>/.test(l)) { close(0); out.push('<p class="fnotes">' + inl(l.replace(/^>\s?/, "")) + "</p>"); return; }
+      if ((m = l.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) {
+        var depth = Math.floor(m[1].length / 2) + 1, tag = /\d/.test(m[2]) ? "ol" : "ul";
+        if (stack.length < depth) { out.push("<" + tag + "><li>"); stack.push(tag); }
+        else { close(depth); out.push("</li><li>"); }
+        out.push(inl(m[3])); return;
+      }
+      close(0); out.push("<p>" + inl(l) + "</p>");
+    });
+    close(0);
+    return out.join("").replace(/<li><\/li>/g, "");
+  }
+  function renderRound(d){
+    var q = (d.questions || []).map(function(x, n){
+      return '<section id="r' + d.round + "-q" + (n + 1) + '"><span class="label">Question ' + (n + 1) + " of " + d.questions.length + "</span><h3>" + esc(x.q) + "</h3>" +
+        (x.why ? '<p class="fnotes nomk">' + esc(x.why) + "</p>" : "") +
+        x.options.map(function(o, i){ return '<div class="item opt"><span class="chip nomk">' + "ABCDEFG"[i] + "</span><p>" + esc(o) + "</p></div>"; }).join("") + "</section>";
+    }).join("");
+    var a = (d.answers || []).map(function(x){ return '<div class="item nomk"><b>' + esc(x.q) + "</b><br>" + esc(x.a) + "</div>"; }).join("");
+    var rec = d.recorded || [];
+    return (d.intro ? '<p class="hint nomk">' + esc(d.intro) + "</p>" : "") + q +
+      (d.finalHtml ? '<section id="r' + d.round + '-final" class="novote"><span class="label">Decided</span>' + d.finalHtml + "</section>" : "") +
+      (a ? '<section id="r' + d.round + '-answers" class="nomk novote"><span class="label">Answers to your questions</span>' + a + "</section>" : "") +
+      (rec.length ? '<section id="r' + d.round + '-recorded" class="nomk novote"><span class="label">Recorded from your last answers (they rule)</span><details><summary>' + rec.length + (rec.length === 1 ? " decision" : " decisions") + '</summary><ol class="rec">' + rec.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ol></details></section>" : "");
+  }
+  function renderForks(cards, forks){
+    var by = {};
+    cards.cards.forEach(function(c){ c.items.forEach(function(it){ by[it.id] = it; }); });
+    var side = function(ids){ return ids.map(function(id){ return by[id] ? itemHtml(by[id], "item", true, 0) : ""; }).join("") || '<p class="empty nomk">Nothing on this side.</p>'; };
+    return '<p class="hint nomk">Only the statements that contradict each other, grouped into ' + forks.length + " decisions. Mark lines ✓ or ✗, and write your decision in the note at the bottom of each one.</p>" +
+      forks.map(function(f, n){
+        return '<section id="fork-' + (n + 1) + '"><span class="label">Decision ' + (n + 1) + " of " + forks.length + "</span><h3>" + esc(f.q) + "</h3>" +
+          (f.notes && f.notes.length ? '<p class="fnotes nomk">' + f.notes.map(esc).join("<br>") + "</p>" : "") +
+          '<div class="sides">' + f.sides.map(function(s){ return '<div><h4 class="nomk">' + esc(s.label) + "</h4>" + side(s.ids) + "</div>"; }).join("") + "</div></section>";
+      }).join("");
+  }
+  function paintVariants(){
+    document.querySelectorAll('section[data-kind="variants"]').forEach(function(sec){
+      var vs = sec.querySelectorAll(".variant"), i = Array.prototype.findIndex.call(vs, function(v){ return !v.hidden; });
+      sec.querySelector(".vpos").textContent = (i + 1) + " / " + vs.length;
+    });
+  }
+  function load(u){ return fetch(u, { cache: "no-store" }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
+  Promise.all([load("cards.json"), load("sources.json"), load("decide.json")]).then(function(r){
+    var cards = r[0] || { cards: [] }, decide = r[2]; SRC = r[1] || {};
+    if (decide && decide.final && !decide.finalHtml) return fetch(decide.final, { cache: "no-store" }).then(function(x){ return x.ok ? x.text() : ""; }).then(function(t){ decide.finalHtml = t ? md(t) : ""; go(cards, decide); });
+    go(cards, decide);
+  });
+  function go(cards, decide){
+    if (cards.title) document.title = cards.title;
+    document.getElementById("legend").innerHTML = cards.legend ? "<b>" + esc(cards.title || "Statement board") + "</b> · " + esc(cards.legend) : DEFAULT_LEGEND;
+    TABS = (decide ? [{ id: "decide", title: "Decide (" + (Array.isArray(decide) ? decide.length : (decide.questions || []).length) + ")" }] : []).concat(cards.tabs || [{ id: "all", title: "All" }]);
+    var ids = TABS.map(function(x){ return x.id; }), first = ids.filter(function(x){ return x !== "decide"; })[0] || ids[0];
+    if (ids.indexOf(tab) < 0) tab = ids[0];
+    // id -> the tab that holds it, so a link can switch tabs before jumping
+    cards.cards.forEach(function(c){ c.items.forEach(function(it){ if (it.id) IDX[it.id] = c.tab || (it.audience && it.audience !== "all" ? it.audience : (tab === "decide" ? first : tab)); }); });
+    document.getElementById("tabs").innerHTML = TABS.map(function(x){ return '<button type="button" data-tab="' + esc(x.id) + '" aria-pressed="' + (x.id === tab) + '">' + esc(x.title) + "</button>"; }).join("");
+    document.getElementById("board").innerHTML = tab === "decide" ? (Array.isArray(decide) ? renderForks(cards, decide) : renderRound(decide)) : renderTab(cards, tab);
+    paintVariants();
+    var g = null; try { g = localStorage.getItem("fw-goto"); localStorage.removeItem("fw-goto"); } catch(e) {}
+    if (!g && /^#s-/.test(location.hash)) g = location.hash.slice(3);
+    if (g) setTimeout(function(){ goto(g); }, 400);
+    var s = document.createElement("script"); s.src = "../wire.js"; document.body.appendChild(s);
+  }
+  function goto(id){
+    var want = IDX[id];
+    if (document.getElementById("s-" + id) && (tab === "decide" || !want)) want = tab;
+    if (want && want !== tab) { try { localStorage.setItem("fw-goto", id); } catch(e) {} tab = want; reload(); return; }
+    var el = document.getElementById("s-" + id); if (!el) return;
+    if (el.classList.contains("variant") && el.hidden) { el.parentNode.querySelectorAll(".variant").forEach(function(v){ v.hidden = v !== el; }); paintVariants(); if (window.WIRE) WIRE.layout(); }
+    el.scrollIntoView({ block: "center" }); el.classList.add("hit"); setTimeout(function(){ el.classList.remove("hit"); }, 2200);
+    try { history.replaceState(null, "", "#s-" + id); } catch(e) {}
+  }
+  function reload(){ try { localStorage.setItem("fw-tab", tab); } catch(e) {} location.hash = ""; location.reload(); }
+  document.addEventListener("click", function(e){
+    var gl = e.target.closest("a[data-goto]"); if (gl) { e.preventDefault(); goto(gl.dataset.goto); return; }
+    var tb = e.target.closest("#tabs button"); if (tb) { tab = tb.dataset.tab; reload(); return; }
+    var st = e.target.closest(".vbar button");
+    if (st) { var sec = st.closest("section"), vs = sec.querySelectorAll(".variant"), i = Array.prototype.findIndex.call(vs, function(v){ return !v.hidden; });
+      vs[i].hidden = true; vs[(i + +st.dataset.step + vs.length) % vs.length].hidden = false; paintVariants(); if (window.WIRE) WIRE.layout(); }
+  });
+})();
+</script>
+</body>
+</html>

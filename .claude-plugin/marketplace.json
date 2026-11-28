@@ -30,6 +30,11 @@
       "name": "subject-lines",
       "source": "./plugins/subject-lines",
       "description": "Data-backed method for cold email subject lines: short, one real personal attribute, specific to the reader's world, checked against sourced rules and judged on reply rate"
+    },
+    {
+      "name": "decision-board",
+      "source": "./plugins/decision-board",
+      "description": "A local web board where a human marks copy, wireframes and statements ✓/✗, comments and decides in small rounds; the agent reads the answers back verbatim and persists them"
     }
   ]
 }

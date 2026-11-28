@@ -1,0 +1,54 @@
+{
+  "title": "Tidy statement board",
+  "legend": "Every statement made so far about Tidy, side by side. Nothing is removed, merged or reworded; you decide what stays. Ids: T = households, S = solo shoppers, B = both, V = voice. The tag on the right says where a statement comes from and opens the exact passage. Links say how two statements relate; click one to jump. Click any line to mark it ✓ or ✗, use 💬 to comment. Press N to hide notes; ids, tags and links stay visible.",
+  "tabs": [
+    { "id": "household", "title": "Households" },
+    { "id": "solo", "title": "Solo shoppers" },
+    { "id": "voice", "title": "Voice (shared)" }
+  ],
+  "cards": [
+    {
+      "id": "value-prop",
+      "title": "Value proposition",
+      "hint": "The core promise first, then other angles on it",
+      "kind": "variants",
+      "items": [
+        { "id": "B-VP-01", "text": "Never buy the same thing twice.", "audience": "all", "status": "new", "tag": "Brief", "why": "The brief's core promise.",
+          "sources": ["inputs/brief.md › Core promise › Never buy the same thing twice"],
+          "links": [ { "to": "S-VP-01", "rel": "conflicts", "note": "Duplicate buying is a household problem; a solo shopper rarely buys twice." } ] },
+        { "id": "T-VP-01", "text": "One list for the whole house, sorted the way you walk the store.", "audience": "household", "status": "new", "tag": "Brief",
+          "sources": ["inputs/brief.md:15"], "links": [ { "to": "B-VP-01", "rel": "supports", "note": "The mechanism behind the promise." } ] },
+        { "id": "S-VP-01", "text": "Your list, in the order you walk the store.", "audience": "solo", "status": "new", "tag": "Wireframe home-b",
+          "sources": ["wire/home-b/index.html \"in the order you walk the store\""],
+          "links": [ { "to": "B-VP-01", "rel": "conflicts", "note": "Duplicate buying is a household problem; a solo shopper rarely buys twice." } ] }
+      ]
+    },
+    {
+      "id": "objections",
+      "title": "Objections",
+      "hint": "What might stop them, and the answer",
+      "kind": "list",
+      "items": [
+        { "id": "B-OBJ-01", "text": "\"If it costs money I'll just keep using the notes app.\"\nAnswer: free for up to three lists.", "audience": "all", "tag": "Interview 5",
+          "sources": ["inputs/interview-notes.md › Interview 5 › costs money"],
+          "links": [ { "to": "B-OBJ-02", "rel": "conflicts", "note": "Leading with free vs. not leading with free." } ] },
+        { "id": "B-OBJ-02", "text": "Don't lead with \"free\": the free plan caps lists at three.", "audience": "all", "status": "new", "tag": "Brief",
+          "sources": ["inputs/brief.md › Open questions"],
+          "links": [ { "to": "B-OBJ-01", "rel": "conflicts", "note": "Leading with free vs. not leading with free." } ] },
+        { "id": "T-OBJ-01", "text": "\"I don't want another app that nags me.\"\nAnswer: Tidy only speaks up when someone adds what you were about to buy.", "audience": "household", "tag": "Interview 3",
+          "sources": ["inputs/interview-notes.md › Interview 3 › nags me"] }
+      ]
+    },
+    {
+      "id": "voice",
+      "title": "Voice",
+      "tab": "voice",
+      "kind": "list",
+      "items": [
+        { "id": "V-01", "text": "Plain kitchen words: cupboard, aisle, list. No \"smart\", no \"AI\".", "tag": "Board proposal", "status": "new" },
+        { "id": "V-02", "text": "Quote customers' own lines as headlines when they are vivid.", "tag": "Board proposal", "status": "new",
+          "sources": ["inputs/interview-notes.md › Interview 3 › olive oil"], "links": [ { "to": "B-VP-01", "rel": "see-also" } ] }
+      ]
+    }
+  ]
+}

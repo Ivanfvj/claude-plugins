@@ -1,0 +1,30 @@
+{
+  "round": 1,
+  "intro": "Round 1: only what is still open. Mark the option you pick with ✓ (click it once). Write anything else in the note at the bottom of each question.",
+  "questions": [
+    {
+      "q": "Who is the home page for?",
+      "why": "The brief says households; wireframe Home B speaks to one shopper. B-VP-01 and S-VP-01 conflict.",
+      "options": [
+        "Households: everyone in the house adds to one list.",
+        "Anyone who shops: the aisle sorting works for one person too."
+      ]
+    },
+    {
+      "q": "Do we say \"free\" on the home page?",
+      "why": "Interview 5: \"If it costs money I'll just keep using the notes app.\" The brief: the free plan caps lists at three.",
+      "options": [
+        "Yes, in the FAQ only: \"Free for up to three lists.\"",
+        "Yes, in the hero.",
+        "No, not on the home page."
+      ]
+    }
+  ],
+  "answers": [
+    { "q": "What does \"sorted by aisle\" mean for stores we don't know?", "a": "Items stay in the order they were added until someone ticks them in a store; then Tidy learns that store's order." }
+  ],
+  "recorded": [
+    "Primary button: \"Start a list\" (✓ on home-a and home-b)."
+  ],
+  "final": "final.md"
+}

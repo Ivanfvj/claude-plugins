@@ -118,3 +118,32 @@ claude plugin install subject-lines@ivanfvj
 ```
 
 Then ask "write subject lines for this email" or "review these subject lines".
+
+## decision-board
+
+A skill and a small kit for deciding with a human in the loop. The agent builds a local web board
+(a Python stdlib server plus static pages) where the human reviews copy-first wireframes or a
+statement board in their own browser: they click any line to mark it ✓ or ✗, leave
+Google Docs-style comments, switch EN/ES, and answer a Decide tab of a few questions with 2–3
+options each. The agent reads every mark and comment back verbatim, records them in a dated
+decision record, has two fresh agents check it, persists approved and rejected lines to the
+project's docs, and builds a smaller next round.
+
+The board is add-only (statements are linked, never merged or reworded), every statement cites
+the exact passage it comes from, and the flow ends at docs: nothing is sent or published from it.
+
+### Install
+
+```bash
+claude plugin marketplace add Ivanfvj/claude-plugins
+claude plugin install decision-board@ivanfvj
+```
+
+Then ask "set up a board so I can review these headlines" or "let me decide between these
+positioning statements".
+
+### Test
+
+```bash
+python3 plugins/decision-board/tests/test_board.py
+```
