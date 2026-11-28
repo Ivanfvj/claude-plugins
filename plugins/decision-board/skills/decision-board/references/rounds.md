@@ -10,6 +10,7 @@ One round = build, the human answers, read, record, validate, persist. Each step
 - As few questions as unblock the next step; about eight is the ceiling. If more remain, ask the ones that block and say in `intro` how many are left.
 - Move the previous round's decisions into `recorded`. Answer every question the human asked in a comment in `answers`.
 - Copy in play: build a new page (e.g. `home-v2`) from their mix picks and marks. Each rejected line gets a pick and two alternatives, each with a `.why` naming the mark it answers. Approved lines are used exactly, tagged DECIDED.
+- Check the round on a copy and confirm the real board responds (SKILL.md, Start steps 3–5).
 - Note the time the round goes live in UTC (the server stamps answers in UTC), then send the URL and one line ("3 questions on the Decide tab").
 
 Done when: every question traces to a conflict, a ✗, a comment or an OPEN item, and the round fits on one screen per question.

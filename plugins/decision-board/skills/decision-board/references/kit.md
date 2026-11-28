@@ -142,4 +142,5 @@ Identical text shares one mark on every page. Editing a line's text gives it a n
 - `GET /api/votes`, `GET /api/comments`: the whole files.
 - `POST /api/votes {key, verdict: keep|cut|null, note, page}`: a null verdict with no note deletes the entry.
 - `POST /api/comments {key, page, anchor, text}` appends; `{key, id, delete: true}` removes one.
+- A failed save shows "Not saved": a line goes back to its last saved mark, and a comment stays in its box.
 - `window.WIRE`: `pages()`, `translate(root, pageId)`, `lang()`, `t(s)`, `save(key, verdict, note)`, `layout()`, `markLines(root)` (marks + 💬 on content added later), `votes()`. A page with `<body data-mode="mix">` skips auto-decoration and gets a `wire:ready` event instead; `wire:lang` fires on a language switch.

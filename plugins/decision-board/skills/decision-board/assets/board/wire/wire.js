@@ -4,7 +4,7 @@
   var body = document.body, page = body.dataset.page, mode = body.dataset.mode || "page";
   var PAGES = [];
   var UI = { "Hide notes (N)":"Ocultar notas (N)", "Show notes (N)":"Mostrar notas (N)", "Agree":"De acuerdo", "Disagree":"En desacuerdo",
-    "Note on this section":"Nota sobre esta sección", "Saved":"Guardado", "Not saved":"No guardado", "All pages":"Todas", "Mix sections":"Combinar secciones",
+    "Note on this section":"Nota sobre esta sección", "Saved":"Guardado", "Not saved":"No guardado", "Not saved. The board may be offline.":"No guardado. El tablero puede estar desconectado.", "All pages":"Todas", "Mix sections":"Combinar secciones",
     "Statement board":"Tablero de afirmaciones", "Wireframes":"Wireframes", "No Spanish yet for this page":"Aún no hay español para esta página",
     "Comment":"Comentar", "Reply":"Responder", "Delete":"Borrar", "Cancel":"Cancelar", "Add a comment…":"Escribe un comentario…", "Comment on this":"Comentar esto",
     "Click any line to mark it: once = ✓ agree, twice = ✗ disagree, three times = clear.":"Haz clic en cualquier línea para marcarla: una vez = ✓ de acuerdo, dos = ✗ en desacuerdo, tres = borrar." };
@@ -138,12 +138,12 @@
       var k = sv.dataset.ck, ta = sv.closest(".cthread").querySelector(".cta"), text = ta.value.trim(); if (!text) return;
       var a = anchorsFor(k)[0], pg = a ? (a.closest("section") && a.closest("section").dataset.page) || page : page;
       post("/api/comments", { key:k, page:pg, anchor: a ? (a.dataset.src || a.dataset.anchor || "") : "", text:text })
-        .then(function(r){ return r.json(); }).then(function(d){ if (d.thread) comments[k] = d.thread; openKey = null; layout(); }).catch(function(){ flash(t("Not saved")); });
+        .then(function(r){ return r.json(); }).then(function(d){ if (!d.thread) throw 0; comments[k] = d.thread; openKey = null; layout(); }).catch(offline);
       return;
     }
     var dl = e.target.closest(".cdel");
     if (dl) post("/api/comments", { key:dl.dataset.ck, id:dl.dataset.id, delete:true })
-      .then(function(r){ return r.json(); }).then(function(d){ if (d.thread && d.thread.length) comments[dl.dataset.ck] = d.thread; else delete comments[dl.dataset.ck]; layout(); });
+      .then(function(r){ return r.json(); }).then(function(d){ if (!d.thread) throw 0; if (d.thread.length) comments[dl.dataset.ck] = d.thread; else delete comments[dl.dataset.ck]; layout(); }).catch(offline);
   }, true);
 
   function setNotes(on){ body.classList.toggle("clean", !on); try { localStorage.setItem(NK, on ? "1" : "0"); } catch(e) {} paintChrome(); layout(); }
@@ -158,6 +158,7 @@
     var f = document.createElement("div"); f.className = "flash"; f.textContent = msg; body.appendChild(f);
     setTimeout(function(){ f.remove(); }, 2500);
   }
+  function offline(){ flash(t("Not saved. The board may be offline.")); }
   nb.addEventListener("click", function(){ setNotes(body.classList.contains("clean")); });
   lb.addEventListener("click", function(){ setLang(lang === "en" ? "es" : "en"); });
   document.addEventListener("keydown", function(e){
@@ -168,8 +169,8 @@
   // ---- section votes ----
   function save(key, v, note, el, pg){
     return post("/api/votes", { key:key, verdict:v, note:note, page:pg || page })
-      .then(function(r){ if (el) el.textContent = t(r.ok ? "Saved" : "Not saved"); return r.ok; })
-      .catch(function(){ if (el) el.textContent = t("Not saved"); return false; });
+      .then(function(r){ return r.ok; }, function(){ return false; })
+      .then(function(ok){ if (el) el.textContent = t(ok ? "Saved" : "Not saved"); if (!ok) offline(); return ok; });
   }
   function addVotes(){
     document.querySelectorAll("main section[id]").forEach(function(sec){
@@ -206,13 +207,19 @@
     tp.textContent = t("Click any line to mark it: once = ✓ agree, twice = ✗ disagree, three times = clear.");
   }
   function paintLine(el){ var v = (votes[el.dataset.lk] || {}).verdict; el.classList.toggle("mk-yes", v === "keep"); el.classList.toggle("mk-no", v === "cut"); }
+  var confirmed = {};  // last mark the server accepted, per line key: what a failed save goes back to
   document.addEventListener("click", function(e){
     var el = e.target.closest(".mk"); if (!el || e.target.closest("button, a, textarea, .cthread")) return;
-    var cur = (votes[el.dataset.lk] || {}).verdict || null, next = cur === null ? "keep" : cur === "keep" ? "cut" : null;
-    votes[el.dataset.lk] = { verdict: next, note: el.dataset.src };
-    document.querySelectorAll('[data-lk="' + el.dataset.lk + '"]').forEach(paintLine);
+    var lk = el.dataset.lk, cur = (votes[lk] || {}).verdict || null, next = cur === null ? "keep" : cur === "keep" ? "cut" : null;
+    var mark = { verdict: next, note: el.dataset.src };
+    function paintAll(){ document.querySelectorAll('[data-lk="' + lk + '"]').forEach(paintLine); }
+    if (!(lk in confirmed)) confirmed[lk] = votes[lk];
+    votes[lk] = mark; paintAll();
     var sec = el.closest("section[data-page]");
-    save(el.dataset.lk, next, next ? el.dataset.src : "", null, sec && sec.dataset.page);
+    save(lk, next, next ? el.dataset.src : "", null, sec && sec.dataset.page).then(function(ok){
+      if (ok) confirmed[lk] = mark;
+      else if (votes[lk] === mark) { votes[lk] = confirmed[lk]; paintAll(); }
+    });
   });
   function decorate(root){ markLines(root); addCommentButtons(root); }
   window.WIRE = { pages: function(){ return PAGES; }, translate: translate, lang: function(){ return lang; }, t: t, save: save, layout: layout, markLines: decorate, votes: function(){ return votes; } };
