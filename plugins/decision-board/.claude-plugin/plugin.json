@@ -1,0 +1,11 @@
+{
+  "name": "decision-board",
+  "displayName": "Decision board",
+  "description": "A local web board where a human marks copy, wireframes and statements ✓/✗, comments and decides in small rounds; the agent reads the answers back verbatim and persists them",
+  "author": {
+    "name": "Iván Velasteguí",
+    "url": "https://github.com/Ivanfvj"
+  },
+  "repository": "https://github.com/Ivanfvj/claude-plugins",
+  "license": "MIT"
+}

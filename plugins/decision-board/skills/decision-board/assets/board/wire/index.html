@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision board</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#111;background:#fff}main{max-width:760px;margin:0 auto;padding:24px 16px}h1{font-size:26px;margin:0 0 6px}p{color:#555;margin:0 0 18px}ul{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px}a{display:block;border:1px solid #bbb;padding:12px 14px;color:#111;text-decoration:none}a:hover{border-color:#111}small{display:block;color:#777}</style></head>
+<body><main><h1 id="title">Decision board</h1>
+<p id="intro">Copy only, no visual style. Open a page, click any line to mark it ✓ or ✗, use 💬 to comment, and press N to hide the notes. Everything saves automatically.</p>
+<ul id="list"></ul></main>
+<script>
+fetch("pages.json", { cache: "no-store" }).then(function(r){ return r.json(); }).then(function(d){
+  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); };
+  if (d.title) { document.getElementById("title").textContent = d.title; document.title = d.title; }
+  if (d.intro) document.getElementById("intro").textContent = d.intro;
+  var pages = d.pages || [], groups = pages.some(function(p){ return p.group; });
+  document.getElementById("list").innerHTML = (groups ? '<li><a href="mix/"><b>Mix sections</b><small>Pick the best version of each section across variants.</small></a></li>' : "") +
+    (pages.length ? pages.map(function(p){ return '<li><a href="' + esc(p.id) + '/"><b>' + esc(p.title) + "</b>" + (p.summary ? "<small>" + esc(p.summary) + "</small>" : "") + "</a></li>"; }).join("") : "<li>No pages yet.</li>");
+});
+</script>
+</body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source</title>
+<style>
+  :root { --ink:#111; --muted:#666; --line:#e5e5e5; --hl:#fff3b0; --bg:#fff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink:#eee; --muted:#9a9a9a; --line:#333; --hl:#5a4a00; --bg:#151515; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 system-ui,sans-serif; }
+  header { position:sticky; top:0; background:var(--bg); border-bottom:2px solid var(--ink); padding:10px 16px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; z-index:2; }
+  header b { font-family:ui-monospace,Menlo,monospace; overflow-wrap:anywhere; }
+  header a { color:var(--ink); }
+  .src { padding:8px 0 40vh; }
+  .ln { display:grid; grid-template-columns:52px minmax(0,1fr); gap:10px; padding:0 16px; }
+  .ln span:first-child { color:var(--muted); text-align:right; font:12px/1.9 ui-monospace,Menlo,monospace; user-select:none; }
+  .ln span:last-child { white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.65 ui-monospace,Menlo,monospace; }
+  .ln.hl { background:var(--hl); }
+  .ln.hl.first { box-shadow:inset 4px 0 0 var(--ink); }
+  .ln a { color:inherit; }
+  .err { padding:16px; }
+</style>
+</head>
+<body>
+<header><a href="#" id="back">← Back</a><b id="path"></b><span id="where"></span><a id="raw" target="_blank" rel="noopener">Raw file</a></header>
+<div class="src" id="src"></div>
+<script>
+// source.html?f=<path from the board root>&l=<first line>&e=<last line>: shows the file with that range highlighted.
+(function(){
+  var q = new URLSearchParams(location.search), f = q.get("f") || "", l = +q.get("l") || 0, e = +q.get("e") || l;
+  var esc = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]; }); };
+  var linkify = function(s){ return esc(s).replace(/https?:\/\/[^\s<)\]"]+/g, function(u){ return '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>"; }); };
+  var out = document.getElementById("src");
+  document.getElementById("back").onclick = function(ev){ ev.preventDefault(); if (history.length > 1) history.back(); else location.href = "./"; };
+  document.getElementById("path").textContent = f;
+  document.getElementById("where").textContent = l ? (e > l ? "lines " + l + "–" + e : "line " + l) : "";
+  if (!/^[\p{L}\p{N}_./-]+$/u.test(f) || f.indexOf("..") >= 0) { out.innerHTML = '<p class="err">Not a valid source path.</p>'; return; }
+  var url = "/" + f.split("/").map(encodeURIComponent).join("/");
+  document.getElementById("raw").href = url;
+  fetch(url, { cache: "no-store" }).then(function(r){ if (!r.ok) throw 0; return r.text(); }).then(function(t){
+    out.innerHTML = t.split("\n").map(function(line, i){
+      var n = i + 1, hl = l && n >= l && n <= e;
+      return '<div class="ln' + (hl ? " hl" : "") + (n === l ? " first" : "") + '" id="L' + n + '"><span>' + n + "</span><span>" + linkify(line) + "</span></div>";
+    }).join("");
+    var t0 = l && document.getElementById("L" + l); if (t0) t0.scrollIntoView({ block: "center" });
+  }).catch(function(){ out.innerHTML = '<p class="err">Could not load this file.</p>'; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "title": "Tidy · copy review",
+  "intro": "Copy only, no visual style. Open a page, click any line to mark it ✓ or ✗, use 💬 to comment, press N to hide the notes. Everything saves automatically.",
+  "pages": [
+    { "id": "home-a", "title": "Home A · Outcome first", "title_es": "Home A · Primero el resultado", "group": "home", "summary": "Leads with the duplicate-purchase pain." },
+    { "id": "home-b", "title": "Home B · The store walk", "title_es": "Home B · El recorrido por la tienda", "group": "home", "summary": "Leads with the aisle-sorted list." },
+    { "id": "framework", "title": "Statement board", "title_es": "Tablero de afirmaciones", "summary": "Every statement so far, with sources, links and the Decide tab." }
+  ]
+}
