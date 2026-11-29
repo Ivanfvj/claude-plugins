@@ -72,7 +72,7 @@ body.side .why, body.side .note { display:none; }
 
 /* comment threads */
 .cbtn { font:12px system-ui,sans-serif; line-height:1; padding:3px 5px; margin-left:6px; border:1px solid var(--line); background:#fff; color:var(--mid); cursor:pointer; vertical-align:middle; opacity:0; }
-.mk > .cbtn { position:absolute; right:-36px; top:0; margin:0; }
+.mk > .cbtn { z-index:1; position:absolute; right:-36px; top:0; margin:0; }
 .mk:hover > .cbtn, section:hover > .cbtn, .cbtn.has, .cbtn:focus-visible { opacity:1; }
 @media (hover:none) { .cbtn { opacity:1; } }
 .cbtn.has { border-color:#d9a400; color:#7a5c00; background:#fff6d6; }

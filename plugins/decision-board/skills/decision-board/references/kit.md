@@ -118,7 +118,7 @@ Each option renders as a markable line, so a ✓ is a pick; each question gets a
 |---|---|---|
 | Line mark | `wire/line/<djb2 hash of the normalized English text, base36>` | `{verdict: keep\|cut, note: the line text, page, at}` |
 | Decide option | `wire/option/r<round>/<hash of the question>/<hash of the option>` | `{verdict, note: the option text, question, page, at}` |
-| Question or fork note | `wire/framework/r<round>-<hash of the question>`, `wire/framework/fork-<hash>` | `{note, question, page, at}` |
+| Question or fork note | `wire/framework/r<round>-<hash of the question>`, `wire/framework/fork-<hash of the fork and its statements>` | `{note, question, page, at}` |
 | Section verdict | `wire/<page>/<section id>` | `{verdict: keep\|cut\|null, note, page, at}` |
 | Mix pick | `wire/mix/<group>/<section id>` | `note` = the page id the human pressed Pick on |
 | Comment thread | the line or section key | `[{id, text, page, anchor, at}]` in `comments.json` |

@@ -122,7 +122,19 @@ CASES = {
     "unsaved text comes back after a reload": ("wire/home-a/?drafts", """
         await wait(600); check("comment box reopened", ($(".cta") || {}).value, "draft"); check("note sent", Object.values(await api("votes")).map(v => v.note), ["late note"]);"""),
     "selecting text marks nothing": ("wire/home-a/", """
-        var el = $("main .mk"); getSelection().selectAllChildren(el); click(el, 1); await wait(250); check("no mark", await api("votes"), {});"""),
+        var el = $("main .mk"), at = (t, x) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, detail: 1, clientX: x, clientY: 50 }));
+        at("mousedown", 10); at("click", 90); await wait(250); check("no mark", await api("votes"), {});
+        getSelection().selectAllChildren(el); at("mousedown", 10); at("click", 11); await wait(250); check("a plain click still marks", mark(el), "yes");"""),
+    "a double-click never answers its neighbour": ("wire/home-a/", """
+        var two = $$("main .mk"); click($(".mk > .cbtn"), 1); click(two[1], 2); click($(".vote button"), 2); await wait(250); check("nothing saved", await api("votes"), {});
+        click(two[0], 1); click(two[0], 2); await wait(250); check("double-click on a line is still disagree", mark(two[0]), "no");"""),
+    "every comment button can be clicked": ("wire/home-a/", """
+        var bad = $$(".mk > .cbtn").filter(b => { b.scrollIntoView({ block: "center" }); var r = b.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return t !== b; });
+        check("covered", bad.map(b => b.parentElement.dataset.src), []);"""),
+    "mix keys act on the highlighted section": ("wire/mix/", """
+        await wait(900); var b = $$(".pickbtn")[0]; b.focus(); b.click(); await wait(250);
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+        check("focus follows", [$$(".pickbtn").indexOf(document.activeElement), $$(".slot").indexOf($(".slot.focus"))], [1, 1]);"""),
     "early ES keeps English keys": ("wire/home-a/?slow", """
         $(".lang").click(); await wait(2500); $("main h1").click(); await wait(250);
         check("english", Object.values(await api("votes")).map(v => v.note), ["Never buy the same thing twice."]); $(".lang").click();"""),

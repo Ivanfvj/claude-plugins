@@ -8,6 +8,13 @@
     "Statement board":"Tablero de afirmaciones", "Wireframes":"Wireframes", "No Spanish yet for this page":"Aún no hay español para esta página",
     "Comment":"Comentar", "Reply":"Responder", "Delete":"Borrar", "Cancel":"Cancelar", "Add a comment…":"Escribe un comentario…", "Comment on this":"Comentar esto",
     "Click any line to mark it: once = ✓ agree, twice = ✗ disagree, three times = clear.":"Haz clic en cualquier línea para marcarla: una vez = ✓ de acuerdo, dos = ✗ en desacuerdo, tres = borrar." };
+  // a double-click whose first click moved the layout must not answer whatever slid under the pointer
+  var firstHit = null, down = null;
+  document.addEventListener("click", function(e){
+    var h = e.target.closest(".mk, .vote button, .pickbtn, .cdel");
+    if (e.detail < 2) firstHit = h; else if (h && h !== firstHit) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener("mousedown", function(e){ down = [e.clientX, e.clientY]; }, true);
   var LK = "wire-lang", NK = "wire-notes", votes = {}, lang = "en";
   try { lang = localStorage.getItem(LK) || "en"; } catch(e) {}
   var norm = function(s){ return s.replace(/\s+/g, " ").trim(); };
@@ -135,7 +142,7 @@
     });
     (root.matches && root.matches("section[id]") ? [root] : Array.prototype.slice.call(root.querySelectorAll("section[id]"))).forEach(function(sec){
       var lab = sec.querySelector(".label"); if (!lab || lab.querySelector(".cbtn")) return;
-      sec.dataset.ck = "wire/" + (sec.dataset.page || page) + "/" + sec.id; sec.dataset.anchor = norm(lab.textContent);
+      sec.dataset.ck = "wire/" + (sec.dataset.page || page) + "/" + sec.id; sec.dataset.anchor = norm(sec.dataset.q || lab.textContent);
       var b = document.createElement("button"); b.type = "button"; b.className = "cbtn"; b.dataset.ck = sec.dataset.ck; b.title = t("Comment on this"); lab.after(b);
     });
   }
@@ -147,7 +154,7 @@
     var sv = e.target.closest(".csave");
     if (sv) {
       var k = sv.dataset.ck, ta = sv.closest(".cthread").querySelector(".cta"), text = ta.value.trim(); if (!text || saving[k]) return;
-      var a = anchorsFor(k)[0], pg = a ? (a.closest("section") && a.closest("section").dataset.page) || page : page;
+      var a = anchorsFor(k)[0], own = sv.closest("section"), pg = (own && own.dataset.page) || page;
       saving[k] = true; ta.readOnly = true; sv.disabled = true;
       post("/api/comments", { key:k, page:pg, anchor: a ? (a.dataset.q && a.dataset.src ? a.dataset.q + " › " : "") + (a.dataset.src || a.dataset.anchor || "") : "", text:text })
         .then(function(r){ return r.json(); }).then(function(d){ if (!d.thread) throw 0; comments[k] = d.thread; setDraft(k, ""); if (openKey === k) openKey = null; }).catch(offline)
@@ -224,6 +231,7 @@
       ta.addEventListener("input", function(){ unsaved[key] = ta.value; keep("wire-unsaved", unsaved); st.textContent = ""; clearTimeout(timer); timer = setTimeout(sendNote, 800); });
       ta.addEventListener("change", sendNote);
       paint(); sec.appendChild(d);
+      if (unsaved[key] === ta.value) { delete unsaved[key]; keep("wire-unsaved", unsaved); }   // saved while leaving the page
       if (unsaved[key] != null) { ta.value = unsaved[key]; sendNote(); }
     });
     paintChrome(); layout();
@@ -236,7 +244,8 @@
     root.querySelectorAll(MARKABLE).forEach(function(el){
       if (el.dataset.lk || el.closest(".why, .note, .label, .boxlabel, .vote, .pages, .legend, .marktip, .slothead, .nomk")) return;
       if (el.querySelector(MARKABLE)) return;
-      var text = norm(el.dataset.src || el.textContent);
+      var plain = el.cloneNode(true); plain.querySelectorAll("br").forEach(function(b){ b.replaceWith(" "); });
+      var text = norm(el.dataset.src || plain.textContent);
       if (!text || text.length < 2) return;
       el.dataset.src = text; el.dataset.lk = el.dataset.q ? "wire/option/r" + el.dataset.round + "/" + hash(norm(el.dataset.q)) + "/" + hash(text) : "wire/line/" + hash(text);
       el.classList.add("mk"); paintLine(el);
@@ -251,7 +260,7 @@
   var confirmed = {};  // last mark the server accepted, per line key: what a failed save goes back to
   document.addEventListener("click", function(e){
     var el = e.target.closest(".mk"); if (!el || e.target.closest("button, a, textarea, .cthread")) return;
-    if (e.detail === 1 && !getSelection().isCollapsed) return;   // a drag to select text, not a click
+    if (e.detail && down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;   // a drag to select text, not a click
     var lk = el.dataset.lk, cur = (votes[lk] || {}).verdict || null, next = cur === null ? "keep" : cur === "keep" ? "cut" : null;
     var mark = { verdict: next, note: el.dataset.src };
     function paintAll(){ document.querySelectorAll('[data-lk="' + lk + '"]').forEach(paintLine); }

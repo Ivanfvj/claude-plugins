@@ -62,6 +62,7 @@
     document.getElementById("help").textContent = tx(HELP);
     try { localStorage.setItem("wire-mix-group", group); } catch(e) {}
     var act = document.activeElement, held = act && act.closest && act.closest(".slothead") ? [act.closest(".slot").dataset.key, act.className, act.dataset.d] : null;
+    var typing = act && act.matches(".cta") ? [act.closest(".slot").dataset.key, act.selectionStart, act.selectionEnd] : null;
     var d = data[group], P = pick[group] || {}, wrap = document.getElementById("slots"), combo = [];
     wrap.innerHTML = "";
     d.keys.forEach(function(k, i){
@@ -77,6 +78,8 @@
     });
     document.getElementById("combo").innerHTML = "<span>" + tx("Your combination:") + "</span> " + combo.join(" · ");
     WIRE.layout();
+    var box = document.querySelector(".cta");
+    if (typing && box && box.closest(".slot").dataset.key === typing[0]) { box.focus({ preventScroll: true }); box.setSelectionRange(typing[1], typing[2]); }
     if (held) Array.prototype.some.call(wrap.querySelectorAll(".slot"), function(s){ if (s.dataset.key !== held[0]) return false; var b = s.querySelector(held[1] ? ".pickbtn" : '[data-d="' + held[2] + '"]'); if (b) b.focus(); return true; });
   }
   function step(k, dir){
@@ -94,9 +97,11 @@
     if (e.repeat && e.target.closest(".pickbtn")) { e.preventDefault(); return; }   // a held Enter would toggle the pick
     if (/input|textarea/i.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
     var slots = document.querySelectorAll(".slot"); if (!slots.length) return;
+    var own = e.target.closest(".slot"); if (own) focus = Array.prototype.indexOf.call(slots, own);
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(slots[focus].dataset.key, e.key === "ArrowRight" ? 1 : -1); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); focus = Math.max(0, Math.min(slots.length - 1, focus + (e.key === "ArrowDown" ? 1 : -1))); render();
+      if (document.activeElement.closest(".slothead")) document.querySelectorAll(".pickbtn")[focus].focus({ preventScroll: true });
       document.querySelectorAll(".slot")[focus].scrollIntoView({ block: "nearest" });
     }
   });

@@ -7,7 +7,7 @@ import json, re, sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-SKIP_KEYS = {"id", "to", "rel", "kind", "audience", "status", "tab", "final", "sources", "source", "round", "angle"}
+SKIP_KEYS = {"ids", "id", "to", "rel", "kind", "audience", "status", "tab", "final", "sources", "source", "round", "angle"}
 
 
 def norm(s):

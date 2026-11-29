@@ -22,7 +22,7 @@ def main(argv):
         since = argv[argv.index("--since") + 1 :][:1]
         if not since or not re.match(r"\d{4}-\d\d-\d\d", since[0]):
             sys.exit("--since needs a UTC time, like 2026-01-31T18:00")
-        since = since[0].rstrip("Z")
+        since = since[0].replace(" ", "T").rstrip("Z")
     everything, comments = load("votes.json"), load("comments.json")
     comments = {k: [c for c in th if c.get("at", "") >= since] for k, th in comments.items()}
     comments = {k: th for k, th in comments.items() if th}
