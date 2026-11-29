@@ -16,7 +16,7 @@ h2 { font-size:22px; line-height:1.25; margin:4px 0 6px; }
 h3 { font-size:17px; margin:0 0 4px; }
 p { margin:0 0 4px; }
 .sub { font-size:18px; color:#333; }
-.buttons { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px; }
+.buttons { display:flex; flex-wrap:wrap; gap:8px 40px; margin:14px 0 6px; }
 .btn { display:inline-block; position:relative; padding:10px 14px; border:2px solid var(--ink); font-weight:600; font-size:15px; }
 .btn.primary { background:#333; color:#fff; border-color:#333; }
 .box { background:var(--fill); border:1px solid var(--line); padding:12px; margin:12px 0 4px; font-size:14px; }
@@ -58,6 +58,8 @@ body.side .why, body.side .note { display:none; }
 .vote textarea { flex:1 1 220px; min-height:32px; font:13px system-ui,sans-serif; padding:5px 8px; border:1px solid var(--line); resize:vertical; }
 .vote .saved { color:var(--soft); font-size:12px; }
 
+@media (max-width:639px) { .mk > .cbtn.cbtn { right:-32px; } }
+
 /* line marks (visible in both modes): ✓/✗ in the left padding, comment button in the right margin */
 .mk { cursor:pointer; position:relative; }
 .mk:hover { outline:1px dashed var(--mid); outline-offset:2px; }
@@ -70,7 +72,7 @@ body.side .why, body.side .note { display:none; }
 
 /* comment threads */
 .cbtn { font:12px system-ui,sans-serif; line-height:1; padding:3px 5px; margin-left:6px; border:1px solid var(--line); background:#fff; color:var(--mid); cursor:pointer; vertical-align:middle; opacity:0; }
-.mk > .cbtn { position:absolute; right:-36px; top:0; margin:0; }
+.mk > .cbtn { z-index:1; position:absolute; right:-36px; top:0; margin:0; }
 .mk:hover > .cbtn, section:hover > .cbtn, .cbtn.has, .cbtn:focus-visible { opacity:1; }
 @media (hover:none) { .cbtn { opacity:1; } }
 .cbtn.has { border-color:#d9a400; color:#7a5c00; background:#fff6d6; }
@@ -96,6 +98,7 @@ body.side .why, body.side .note { display:none; }
 .slothead .name { font:600 11px ui-monospace,Menlo,monospace; text-transform:uppercase; letter-spacing:.06em; }
 .slothead .which { flex:1 1 auto; min-width:0; }
 .slothead button { font:600 15px system-ui,sans-serif; width:34px; height:30px; border:1px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; }
+.slothead .pickbtn { width:auto; padding:0 12px; font-size:13px; } .slothead .pickbtn[aria-pressed="true"], .slot.focus > .slothead .pickbtn[aria-pressed="true"] { background:#1f6f43; border-color:#1f6f43; color:#fff; }
 .slot section { margin:0; border-color:var(--ink); }
 
 /* statement board */

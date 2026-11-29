@@ -2,7 +2,8 @@
 
 Citation forms: a URL; "path/file.md:12" or ":12-20" (exact lines); "file.md › Heading › phrase" or
 'file.md "quoted phrase"' (searched in order, the last hit is linked); a bare file. Files resolve from
-the board root, or by unique basename anywhere under it. Exits 1 if any citation does not resolve."""
+the board root, or by unique basename anywhere under it. Exits 1 if any citation does not resolve, or a
+statement link has no target or is stored on one side only."""
 import json, re, sys
 from pathlib import Path
 from urllib.parse import quote
@@ -61,7 +62,8 @@ def resolve(tok):
     if not rel:
         return {"label": tok, "href": None, "exact": False}
     if m.group(2):
-        return {"label": tok, "href": link(rel, int(m.group(2)), int(m.group(3) or m.group(2))), "exact": True}
+        a, b = int(m.group(2)), int(m.group(3) or m.group(2))
+        return {"label": tok, "href": link(rel, a, b), "exact": 1 <= a <= b <= len(lines(rel))}
     rest = m.group(4).strip()
     steps = re.findall(r"[“\"]([^”\"]+)[”\"]", rest) or [s for s in re.split(r"\s*[›>]\s*", rest) if s.strip()]
     if not steps:
@@ -82,6 +84,17 @@ def citations(it):
     return [it["source"]] if it.get("source") else []
 
 
+def bad_links(cards):
+    items = {it["id"]: it for c in cards.get("cards", []) for it in c.get("items", []) if it.get("id")}
+    for i, it in items.items():
+        for l in it.get("links", []):
+            to = items.get(l["to"])
+            if not to:
+                yield f"{i} → {l['to']}  (no such id)"
+            elif not any(b["to"] == i for b in to.get("links", [])):
+                yield f"{i} → {l['to']}  (no link back on {l['to']})"
+
+
 def main():
     cards = json.loads((FW / "cards.json").read_text())
     out, miss = {}, []
@@ -91,12 +104,16 @@ def main():
                 if s in out:
                     continue
                 out[s] = [resolve(t) for t in s.split(";") if t.strip()]
-                miss += [(it.get("id"), r["label"], "no file" if not r["href"] else "phrase not found") for r in out[s] if not r["exact"]]
+                miss += [(it.get("id"), r["label"], "no file" if not r["href"] else "passage not found") for r in out[s] if not r["exact"]]
     (FW / "sources.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(f"{len(out)} citations, {len(miss)} unresolved")
     for i, label, why in miss:
         print(f"  {i}: {label}  ({why})")
-    sys.exit(1 if miss else 0)
+    bad = list(bad_links(cards))
+    print(f"{len(bad)} broken links")
+    for b in bad:
+        print(f"  {b}")
+    sys.exit(1 if miss or bad else 0)
 
 
 if __name__ == "__main__":

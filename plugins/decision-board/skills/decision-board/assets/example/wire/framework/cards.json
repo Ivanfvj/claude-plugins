@@ -15,7 +15,9 @@
       "items": [
         { "id": "B-VP-01", "text": "Never buy the same thing twice.", "audience": "all", "status": "new", "tag": "Brief", "why": "The brief's core promise.",
           "sources": ["inputs/brief.md › Core promise › Never buy the same thing twice"],
-          "links": [ { "to": "S-VP-01", "rel": "conflicts", "note": "Duplicate buying is a household problem; a solo shopper rarely buys twice." } ] },
+          "links": [ { "to": "S-VP-01", "rel": "conflicts", "note": "Duplicate buying is a household problem; a solo shopper rarely buys twice." },
+                     { "to": "T-VP-01", "rel": "see-also", "note": "The mechanism behind the promise." },
+                     { "to": "V-02", "rel": "see-also" } ] },
         { "id": "T-VP-01", "text": "One list for the whole house, sorted the way you walk the store.", "audience": "household", "status": "new", "tag": "Brief",
           "sources": ["inputs/brief.md:15"], "links": [ { "to": "B-VP-01", "rel": "supports", "note": "The mechanism behind the promise." } ] },
         { "id": "S-VP-01", "text": "Your list, in the order you walk the store.", "audience": "solo", "status": "new", "tag": "Wireframe home-b",

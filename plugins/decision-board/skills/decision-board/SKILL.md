@@ -9,11 +9,13 @@ The human decides; you build the board, read their answers and write them down. 
 
 1. Copy the kit: `cp -R <this skill>/assets/board <project>/board`. To see a filled demo, copy `assets/board` to a scratch folder, copy `assets/example/.` over it, and run `python3 wire/tools/sources.py` there.
    Done when: `<project>/board/server.py` exists.
-2. From the board folder, run `python3 server.py` in the background (`BOARD_PORT`, default 8765; binds 127.0.0.1). On a remote machine the human opens it through `ssh -L 8765:127.0.0.1:8765 <host>`.
-3. Fill it from the project's real material, following [references/kit.md](references/kit.md): wireframe pages in `wire/<page>/index.html` listed in `wire/pages.json`, statements in `wire/framework/cards.json`, the source files they cite in `inputs/`.
-   Done when: `python3 wire/tools/sources.py` exits 0, and a bilingual board has an `es.json` for every page (`strings.py` lists what is missing).
-4. Open every page in a browser yourself: a mark, a comment, N, EN/ES, the Decide tab and one source link. Your test answers land in the human's record, so delete `votes.json` and `comments.json` afterwards. Then send the human the URL and one line on what to do.
-   Done when: the human has a URL and nothing to read outside the board.
+2. Fill it from the project's real material, following [references/kit.md](references/kit.md): wireframe pages in `wire/<page>/index.html` listed in `wire/pages.json`, statements in `wire/framework/cards.json`, the source files they cite in `inputs/`.
+   Done when: `python3 wire/tools/sources.py` exits 0, and a bilingual board has an `es.json` for every page (`strings.py` lists what is missing from your own text).
+3. Check a copy, because test answers on the real board land in the human's record: `C=$(mktemp -d) && cp -R <project>/board "$C" && cd "$C/board" && BOARD_PORT=8766 python3 server.py` (another port if that one is taken), and open every page, the mix view included: a mark, a comment, N, EN/ES, the Decide tab and one source link. Fix the real board, never the copy. On the real board, never delete or reset `votes.json` or `comments.json`: they are the human's answers.
+   Done when: every page worked in the copy, its server is stopped, and the real board holds no test answers.
+4. Serve the real board where it outlives you: `python3 server.py` from its folder (`BOARD_PORT`, default 8765; binds 127.0.0.1) in the human's own terminal, or in `tmux` or a service on a remote machine, opened through `ssh -L 8765:127.0.0.1:8765 <host>`. An agent's background task is stopped on a timer (in Claude Code, 30 minutes unless you raise its timeout), often before the human answers. If that is all you have, set the longest timeout and tell the human when it stops and the command to restart it; a restart keeps every saved answer.
+5. Confirm `http://127.0.0.1:8765/wire/` loads and `/wire/pages.json` is this board's (on a taken port the server exits, and another board may answer), then send that URL with one line on what to do. Confirm again each time you send it.
+   Done when: the human has a live URL and nothing to read outside the board.
 
 ## Run rounds
 
