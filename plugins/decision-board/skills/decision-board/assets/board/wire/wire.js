@@ -12,7 +12,7 @@
   var firstHit = null, down = null;
   document.addEventListener("click", function(e){
     var h = e.target.closest(".mk, .vote button, .pickbtn, .cdel");
-    if (e.detail < 2) firstHit = h; else if (h && h !== firstHit) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.detail < 2 && !(e.detail && performance.now() < 600)) firstHit = h; else if (h && h !== firstHit) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   document.addEventListener("mousedown", function(e){ down = [e.clientX, e.clientY]; }, true);
   var LK = "wire-lang", NK = "wire-notes", votes = {}, lang = "en";

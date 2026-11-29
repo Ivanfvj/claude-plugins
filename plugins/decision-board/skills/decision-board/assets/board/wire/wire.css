@@ -16,7 +16,7 @@ h2 { font-size:22px; line-height:1.25; margin:4px 0 6px; }
 h3 { font-size:17px; margin:0 0 4px; }
 p { margin:0 0 4px; }
 .sub { font-size:18px; color:#333; }
-.buttons { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 6px; }
+.buttons { display:flex; flex-wrap:wrap; gap:8px 40px; margin:14px 0 6px; }
 .btn { display:inline-block; position:relative; padding:10px 14px; border:2px solid var(--ink); font-weight:600; font-size:15px; }
 .btn.primary { background:#333; color:#fff; border-color:#333; }
 .box { background:var(--fill); border:1px solid var(--line); padding:12px; margin:12px 0 4px; font-size:14px; }
