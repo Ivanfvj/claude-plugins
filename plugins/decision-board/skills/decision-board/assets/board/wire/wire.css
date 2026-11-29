@@ -58,6 +58,8 @@ body.side .why, body.side .note { display:none; }
 .vote textarea { flex:1 1 220px; min-height:32px; font:13px system-ui,sans-serif; padding:5px 8px; border:1px solid var(--line); resize:vertical; }
 .vote .saved { color:var(--soft); font-size:12px; }
 
+@media (max-width:639px) { .mk > .cbtn.cbtn { right:-32px; } }
+
 /* line marks (visible in both modes): ✓/✗ in the left padding, comment button in the right margin */
 .mk { cursor:pointer; position:relative; }
 .mk:hover { outline:1px dashed var(--mid); outline-offset:2px; }
@@ -96,6 +98,7 @@ body.side .why, body.side .note { display:none; }
 .slothead .name { font:600 11px ui-monospace,Menlo,monospace; text-transform:uppercase; letter-spacing:.06em; }
 .slothead .which { flex:1 1 auto; min-width:0; }
 .slothead button { font:600 15px system-ui,sans-serif; width:34px; height:30px; border:1px solid var(--ink); background:#fff; color:var(--ink); cursor:pointer; }
+.slothead .pickbtn { width:auto; padding:0 12px; font-size:13px; } .slothead .pickbtn[aria-pressed="true"], .slot.focus > .slothead .pickbtn[aria-pressed="true"] { background:#1f6f43; border-color:#1f6f43; color:#fff; }
 .slot section { margin:0; border-color:var(--ink); }
 
 /* statement board */

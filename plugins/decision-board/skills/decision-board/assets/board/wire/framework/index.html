@@ -37,6 +37,8 @@
   try { tab = localStorage.getItem("fw-tab"); } catch(e) {}
   var DEFAULT_LEGEND = "<b>Statement board.</b> Every statement made so far, side by side. Nothing is removed, merged or reworded; you decide what stays. Each statement shows its id, a source tag that opens the exact passage, and links to related statements (click one to jump, even across tabs). ◀ ▶ switch versions of one card. Click any line to mark it ✓ or ✗, use 💬 to comment, and Agree/Disagree a whole card at its bottom. Press N to hide notes; ids, tags and links stay visible.";
 
+  // an answer belongs to its question, not to the question's position
+  function qid(s){ var h = 5381, x = String(s).replace(/\s+/g, " ").trim(); for (var i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   function srcList(it){ return it.sources || (it.source ? [it.source] : []); }
   function srcLinks(str){
     var rs = SRC[str]; if (!rs) return esc(str);
@@ -84,7 +86,7 @@
   function md(src){
     var out = [], stack = [], items = [];
     var inl = function(t){ return esc(t).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1"); };
-    var close = function(depth){ while (stack.length > depth) out.push("</li></" + stack.pop() + ">"); };
+    var close = function(depth){ while (stack.length > depth) out.push("</li></" + stack.pop().tag + ">"); };
     var isPlain = function(x){ return x.trim() && !/^(#|>|\s*([-*]|\d+\.)\s)/.test(x) && !/^\s/.test(x); };
     src.replace(/\r/g, "").split("\n").forEach(function(l){   // join wrapped continuation lines
       var prev = items[items.length - 1];
@@ -99,9 +101,11 @@
       if ((m = l.match(/^(#{1,4})\s+(.*)/))) { close(0); var n = Math.min(m[1].length + 1, 5); out.push("<h" + n + ">" + inl(m[2]) + "</h" + n + ">"); return; }
       if (/^>/.test(l)) { close(0); out.push('<p class="fnotes">' + inl(l.replace(/^>\s?/, "")) + "</p>"); return; }
       if ((m = l.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) {
-        var depth = Math.floor(m[1].length / 2) + 1, tag = /\d/.test(m[2]) ? "ol" : "ul";
-        if (stack.length < depth) { out.push("<" + tag + "><li>"); stack.push(tag); }
-        else { close(depth); out.push("</li><li>"); }
+        var ind = m[1].length, tag = /\d/.test(m[2]) ? "ol" : "ul", depth = stack.length;
+        while (depth > 1 && stack[depth - 1].ind > ind) depth--;
+        close(depth);
+        if (!depth || ind > stack[depth - 1].ind) { out.push("<" + tag + "><li>"); stack.push({ tag: tag, ind: ind }); }
+        else out.push("</li><li>");
         out.push(inl(m[3])); return;
       }
       close(0); out.push("<p>" + inl(l) + "</p>");
@@ -111,9 +115,9 @@
   }
   function renderRound(d){
     var q = (d.questions || []).map(function(x, n){
-      return '<section id="r' + d.round + "-q" + (n + 1) + '"><span class="label">Question ' + (n + 1) + " of " + d.questions.length + "</span><h3>" + esc(x.q) + "</h3>" +
+      return '<section id="r' + d.round + "-" + qid(x.q) + '" data-q="' + esc(x.q) + '"><span class="label">Question ' + (n + 1) + " of " + d.questions.length + "</span><h3 class=\"nomk\">" + esc(x.q) + "</h3>" +
         (x.why ? '<p class="fnotes nomk">' + esc(x.why) + "</p>" : "") +
-        x.options.map(function(o, i){ return '<div class="item opt"><span class="chip nomk">' + "ABCDEFG"[i] + "</span><p>" + esc(o) + "</p></div>"; }).join("") + "</section>";
+        x.options.map(function(o, i){ return '<div class="item opt"><span class="chip nomk">' + "ABCDEFG"[i] + '</span><p data-round="' + d.round + '" data-q="' + esc(x.q) + '">' + esc(o) + "</p></div>"; }).join("") + "</section>";
     }).join("");
     var a = (d.answers || []).map(function(x){ return '<div class="item nomk"><b>' + esc(x.q) + "</b><br>" + esc(x.a) + "</div>"; }).join("");
     var rec = d.recorded || [];
@@ -128,7 +132,7 @@
     var side = function(ids){ return ids.map(function(id){ return by[id] ? itemHtml(by[id], "item", true, 0) : ""; }).join("") || '<p class="empty nomk">Nothing on this side.</p>'; };
     return '<p class="hint nomk">Only the statements that contradict each other, grouped into ' + forks.length + " decisions. Mark lines ✓ or ✗, and write your decision in the note at the bottom of each one.</p>" +
       forks.map(function(f, n){
-        return '<section id="fork-' + (n + 1) + '"><span class="label">Decision ' + (n + 1) + " of " + forks.length + "</span><h3>" + esc(f.q) + "</h3>" +
+        return '<section id="fork-' + qid(f.q) + '" data-q="' + esc(f.q) + '"><span class="label">Decision ' + (n + 1) + " of " + forks.length + "</span><h3 class=\"nomk\">" + esc(f.q) + "</h3>" +
           (f.notes && f.notes.length ? '<p class="fnotes nomk">' + f.notes.map(esc).join("<br>") + "</p>" : "") +
           '<div class="sides">' + f.sides.map(function(s){ return '<div><h4 class="nomk">' + esc(s.label) + "</h4>" + side(s.ids) + "</div>"; }).join("") + "</div></section>";
       }).join("");
@@ -147,12 +151,12 @@
   });
   function go(cards, decide){
     if (cards.title) document.title = cards.title;
-    document.getElementById("legend").innerHTML = cards.legend ? "<b>" + esc(cards.title || "Statement board") + "</b> · " + esc(cards.legend) : DEFAULT_LEGEND;
+    document.getElementById("legend").innerHTML = cards.legend ? "<b>" + esc(cards.title || "Statement board") + "</b> · <span>" + esc(cards.legend) + "</span>" : DEFAULT_LEGEND;
     TABS = (decide ? [{ id: "decide", title: "Decide (" + (Array.isArray(decide) ? decide.length : (decide.questions || []).length) + ")" }] : []).concat(cards.tabs || [{ id: "all", title: "All" }]);
     var ids = TABS.map(function(x){ return x.id; }), first = ids.filter(function(x){ return x !== "decide"; })[0] || ids[0];
     if (ids.indexOf(tab) < 0) tab = ids[0];
     // id -> the tab that holds it, so a link can switch tabs before jumping
-    cards.cards.forEach(function(c){ c.items.forEach(function(it){ if (it.id) IDX[it.id] = c.tab || (it.audience && it.audience !== "all" ? it.audience : (tab === "decide" ? first : tab)); }); });
+    cards.cards.forEach(function(c){ c.items.forEach(function(it){ if (it.id) IDX[it.id] = c.tab || (it.audience && ids.indexOf(it.audience) >= 0 ? it.audience : (tab === "decide" ? first : tab)); }); });
     document.getElementById("tabs").innerHTML = TABS.map(function(x){ return '<button type="button" data-tab="' + esc(x.id) + '" aria-pressed="' + (x.id === tab) + '">' + esc(x.title) + "</button>"; }).join("");
     document.getElementById("board").innerHTML = tab === "decide" ? (Array.isArray(decide) ? renderForks(cards, decide) : renderRound(decide)) : renderTab(cards, tab);
     paintVariants();

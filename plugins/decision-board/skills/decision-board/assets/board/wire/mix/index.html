@@ -18,11 +18,11 @@
 <script>
 // Variants are the pages.json pages sharing a "group"; a slot is a section id found in at least one of them.
 (function(){
-  var HELP = "Pick the best version of each section. ← → switch versions of the selected section, ↑ ↓ move between sections, or use the arrow buttons. Your combination saves automatically.";
-  var ES = { "Your combination:":"Tu combinación:" };
-  ES[HELP] = "Elige la mejor versión de cada sección. ← → cambian la versión de la sección seleccionada, ↑ ↓ pasan de una sección a otra, o usa los botones. Tu combinación se guarda sola.";
+  var HELP = "Look at the versions of each section with ← → (↑ ↓ move between sections) and press Pick on the one you want. Only what you pick is saved; a section you don't pick stays open.";
+  var ES = { "Your combination:":"Tu combinación:", "Pick":"Elegir", "Picked":"Elegida", "not picked":"sin elegir", "Previous version":"Versión anterior", "Next version":"Versión siguiente" };
+  ES[HELP] = "Mira las versiones de cada sección con ← → (↑ ↓ pasan de una sección a otra) y pulsa Elegir en la que quieras. Solo se guarda lo que eliges; una sección sin elegir queda abierta.";
   var tx = function(s){ return WIRE.lang() === "es" && ES[s] ? ES[s] : s; };
-  var group = null, data = {}, pick = {}, focus = 0, saveTimer;
+  var group = null, data = {}, pick = {}, saved = {}, shown = {}, tries = {}, focus = 0;
   try { group = localStorage.getItem("wire-mix-group"); } catch(e) {}
   function groups(){ var g = []; WIRE.pages().forEach(function(p){ if (p.group && g.indexOf(p.group) < 0) g.push(p.group); }); return g; }
   function load(g){
@@ -36,6 +36,8 @@
         return { id: p.id, name: p.title, secs: secs, order: order };
       });
     })).then(function(r){
+      var gone = pages.filter(function(p, i){ return !r[i]; });
+      if (gone.length) { document.getElementById("slots").innerHTML = '<p class="empty">Could not load ' + gone.map(function(p){ return p.id; }).join(", ") + ". Reload the page.</p>"; throw new Error("page missing"); }
       var built = r.filter(Boolean), keys = [];
       built.forEach(function(p){ p.order.forEach(function(k){ if (keys.indexOf(k) < 0) keys.push(k); }); });
       return (data[g] = { pages: built, keys: keys });
@@ -43,41 +45,53 @@
   }
   function variants(k){ return data[group].pages.filter(function(p){ return p.secs[k]; }); }
   function nameOf(sec, k){ var l = sec.querySelector(".label"); return l ? l.textContent.replace(/^\s*\d+\s*·\s*/, "") : k; }
-  function persist(){
-    try { localStorage.setItem("wire-mix-group", group); } catch(e) {}
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(function(){ WIRE.save("wire/mix/" + group, null, JSON.stringify(pick[group] || {})); }, 600);
+  // Only an explicit pick is saved: opening, browsing or translating the page decides nothing.
+  function choose(k){
+    var g = group, key = "wire/mix/" + g + "/" + k, id = current(k).id, next = pick[g][k] === id ? "" : id, mine = tries[key] = (tries[key] || 0) + 1;
+    shown[g + "/" + k] = id; pick[g][k] = next; render();
+    WIRE.save(key, { verdict: null, note: next }).then(function(ok){
+      if (ok) saved[g][k] = next; else if (tries[key] === mine) { pick[g][k] = saved[g][k]; render(); }
+    });
+  }
+  function current(k){
+    var vs = variants(k), id = shown[group + "/" + k] || (pick[group] || {})[k];
+    return vs.find(function(v){ return v.id === id; }) || vs[0];
   }
   function render(){
     document.getElementById("groups").innerHTML = groups().map(function(g){ return '<button type="button" data-group="' + g + '" aria-pressed="' + (g === group) + '">' + g + "</button>"; }).join("");
     document.getElementById("help").textContent = tx(HELP);
-    var d = data[group], P = pick[group] = pick[group] || {}, wrap = document.getElementById("slots"), combo = [];
+    try { localStorage.setItem("wire-mix-group", group); } catch(e) {}
+    var act = document.activeElement, held = act && act.closest && act.closest(".slothead") ? [act.closest(".slot").dataset.key, act.className, act.dataset.d] : null;
+    var d = data[group], P = pick[group] || {}, wrap = document.getElementById("slots"), combo = [];
     wrap.innerHTML = "";
     d.keys.forEach(function(k, i){
-      var vs = variants(k), cur = vs.find(function(v){ return v.id === P[k]; }) || vs[0]; P[k] = cur.id;
+      var vs = variants(k), cur = current(k), picked = vs.some(function(v){ return v.id === P[k]; }) ? P[k] : null;
       var name = nameOf(cur.secs[k], k);
-      combo.push("<b>" + name + "</b> " + cur.id);
+      combo.push("<b>" + name + "</b> " + (picked || "(" + tx("not picked") + ")"));
       var el = document.createElement("div"); el.className = "slot" + (i === focus ? " focus" : ""); el.tabIndex = -1; el.dataset.key = k;
       el.innerHTML = '<div class="slothead"><span class="name">' + name + '</span><span class="which">' + cur.id + " · " + cur.name + " (" + (vs.indexOf(cur) + 1) + "/" + vs.length + ")</span>" +
-        '<button type="button" data-d="-1" aria-label="Previous version">←</button><button type="button" data-d="1" aria-label="Next version">→</button></div>';
+        '<button type="button" data-d="-1" aria-label="' + tx("Previous version") + '">←</button><button type="button" data-d="1" aria-label="' + tx("Next version") + '">→</button><button type="button" class="pickbtn" aria-pressed="' + (picked === cur.id) + '">' + tx(picked === cur.id ? "Picked" : "Pick") + "</button></div>";
       var sec = document.importNode(cur.secs[k], true);
       el.appendChild(sec); wrap.appendChild(el);
       sec.dataset.page = cur.id; WIRE.markLines(sec); WIRE.translate(sec, cur.id);
     });
     document.getElementById("combo").innerHTML = "<span>" + tx("Your combination:") + "</span> " + combo.join(" · ");
-    persist(); WIRE.layout();
+    WIRE.layout();
+    if (held) Array.prototype.some.call(wrap.querySelectorAll(".slot"), function(s){ if (s.dataset.key !== held[0]) return false; var b = s.querySelector(held[1] ? ".pickbtn" : '[data-d="' + held[2] + '"]'); if (b) b.focus(); return true; });
   }
   function step(k, dir){
-    var vs = variants(k), P = pick[group], i = vs.findIndex(function(v){ return v.id === P[k]; });
-    P[k] = vs[(i + dir + vs.length) % vs.length].id; render();
+    var vs = variants(k), i = vs.indexOf(current(k));
+    shown[group + "/" + k] = vs[(i + dir + vs.length) % vs.length].id; render();
   }
   document.getElementById("slots").addEventListener("click", function(e){
+    var s = e.target.closest(".slot"), all = document.querySelectorAll(".slot"); if (!s) return;
+    focus = Array.prototype.indexOf.call(all, s);
+    all.forEach(function(x, i){ x.classList.toggle("focus", i === focus); });
     if (e.target.closest(".cthread, .cbtn, .mk")) return;
-    var s = e.target.closest(".slot"); if (!s) return;
-    focus = Array.prototype.indexOf.call(document.querySelectorAll(".slot"), s);
-    var b = e.target.closest("button[data-d]"); if (b) step(s.dataset.key, +b.dataset.d); else render();
+    var b = e.target.closest("button[data-d]"); if (b) step(s.dataset.key, +b.dataset.d); else if (e.target.closest(".pickbtn")) choose(s.dataset.key); else if (!e.target.closest("section")) render();
   });
   document.addEventListener("keydown", function(e){
+    if (e.repeat && e.target.closest(".pickbtn")) { e.preventDefault(); return; }   // a held Enter would toggle the pick
     if (/input|textarea/i.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
     var slots = document.querySelectorAll(".slot"); if (!slots.length) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(slots[focus].dataset.key, e.key === "ArrowRight" ? 1 : -1); }
@@ -94,7 +108,8 @@
   document.addEventListener("wire:ready", function(){
     var gs = groups(); if (!gs.length) { document.getElementById("slots").innerHTML = '<p class="empty">No page has a "group" in pages.json yet.</p>'; return; }
     if (gs.indexOf(group) < 0) group = gs[0];
-    gs.forEach(function(g){ var v = WIRE.votes()["wire/mix/" + g]; try { if (v && v.note) pick[g] = JSON.parse(v.note); } catch(e) {} });
+    var V = WIRE.votes();
+    gs.forEach(function(g){ var p = "wire/mix/" + g + "/"; pick[g] = {}; saved[g] = {}; Object.keys(V).forEach(function(k){ if (k.indexOf(p) === 0) pick[g][k.slice(p.length)] = saved[g][k.slice(p.length)] = V[k].note; }); });
     load(group).then(render);
   });
 })();

@@ -25,8 +25,10 @@ Run `python3 wire/tools/feedback.py --since <go-live time>` (and `--json` for th
 | ✓ on two options of one question, or a note that disagrees with the mark | contradiction: one short follow-up question next round |
 | ✗ on an option | that option is ruled out; it is not a vote for the others |
 | A question with no mark and no note | still open; silence decides nothing |
+| A section with no mix pick | still open; looking at versions picks nothing |
 | A comment | quoted verbatim, wherever it sits |
-| An option flagged "marked before --since" | the mark came from the statement it reuses, before this round: confirm it in the follow-up, don't count it as a pick |
+| The same words marked on a wireframe or statement | that line's own mark; it answers no Decide question |
+| A question's note with no ✓ | the answer is the note, in the human's words; OPEN if it picks nothing |
 | Section ✗ with a note | the note says what is wrong; the section's lines keep their own marks |
 | A word with two readings ("might", "around 1k") | OPEN, in the human's exact words, until they confirm |
 
@@ -49,11 +51,14 @@ These decisions rule: where older docs disagree, the docs change. Quotes are ver
 - ✗ "<line text>" (<id>, <time>). Comment: "<verbatim>"
 - Decided: <one sentence, no wider than the marks above>
 - OPEN: <what the marks leave undecided, in the human's words>
+
+## Still open
+- <each question with no mark and no note, quoted>
 ```
 
 Every D cites its marks. "Decided" restates; it never extends. Your interpretation is labelled "(our reading, OPEN until confirmed)".
 
-Done when: each decision carries its raw marks, and nothing in it lacks a mark or comment behind it.
+Done when: each decision carries its raw marks, and nothing outside "Still open" lacks a mark, note or comment behind it.
 
 ## 4. Validate
 
